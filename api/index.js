@@ -45,10 +45,12 @@ export default async function handler(req,res){
     if(p==="auth/setup-status"&&req.method==="GET"){
       if(!sql) return send(res,200,{initialized:false,database:false,setupKey:Boolean(process.env.IMG_SETUP_KEY)});
       try{
+        await ensureSchema(sql);
         const existing=await sql`SELECT id FROM users LIMIT 1`;
-        return send(res,200,{initialized:existing.length>0,database:true,setupKey:Boolean(process.env.IMG_SETUP_KEY)});
+        return send(res,200,{initialized:existing.length>0,database:true,setupKey:Boolean(process.env.IMG_SETUP_KEY),schema:"ready"});
       }catch(e){
-        return send(res,200,{initialized:false,database:true,setupKey:Boolean(process.env.IMG_SETUP_KEY),error:"schema_pending"});
+        console.error("IMG schema bootstrap error:",e);
+        return send(res,503,{initialized:false,database:true,setupKey:Boolean(process.env.IMG_SETUP_KEY),error:"schema_initialization_failed"});
       }
     }
     if(p==="auth/setup"&&req.method==="POST"){
