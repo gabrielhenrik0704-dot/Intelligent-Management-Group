@@ -65,6 +65,14 @@ export default async function ensureSchema(sql) {
       status varchar(20) NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now()
     );
 
+    ALTER TABLE documents ADD COLUMN IF NOT EXISTS file_path text;
+    ALTER TABLE documents ADD COLUMN IF NOT EXISTS file_name varchar(255);
+    ALTER TABLE documents ADD COLUMN IF NOT EXISTS file_type varchar(120);
+    ALTER TABLE records ADD COLUMN IF NOT EXISTS file_path text;
+    ALTER TABLE records ADD COLUMN IF NOT EXISTS file_name varchar(255);
+    ALTER TABLE records ADD COLUMN IF NOT EXISTS file_type varchar(120);
+    CREATE TABLE IF NOT EXISTS document_signatures (id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id), document_id uuid REFERENCES documents(id), record_id uuid REFERENCES records(id), user_id uuid NOT NULL REFERENCES users(id), employee_id uuid NOT NULL REFERENCES employees(id), signer_name varchar(140) NOT NULL, decision varchar(20) NOT NULL CHECK(decision IN ('signed','refused')), signed_at timestamptz NOT NULL DEFAULT now(), CHECK ((document_id IS NOT NULL)::int + (record_id IS NOT NULL)::int = 1));
+    CREATE INDEX IF NOT EXISTS document_signatures_org_idx ON document_signatures(organization_id,signed_at DESC);
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_employee_id_fkey') THEN
       ALTER TABLE users ADD CONSTRAINT users_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES employees(id);
     END IF;
