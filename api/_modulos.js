@@ -27,8 +27,8 @@ export default async function modulos({p,req,user,sql,body,audit,randomUUID,admi
       const [e]=await sql`SELECT id,name FROM employees WHERE id=${b.employeeId||null} AND organization_id=${org}`;
       if(!e)return done(400,{message:"Selecione o colaborador."}); employees=[e];
     }
-    let v=String(b.amount||"").trim(); if(v.includes(","))v=v.replace(/\\./g,"").replace(",",".");
-    if(v&&!/^\\d{1,9}(\\.\\d{1,2})?$/.test(v))return done(400,{message:"Valor inválido."});
+    let v=String(b.amount||"").trim(); if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");
+    if(v&&!/^\d{1,9}(\.\d{1,2})?$/.test(v))return done(400,{message:"Valor inválido."});
     const created=[];
     for(const emp of employees.length?employees:[null]){
       const newId=randomUUID();
