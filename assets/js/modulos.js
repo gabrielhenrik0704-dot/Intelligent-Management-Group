@@ -23,7 +23,8 @@ const send=(path,method,d)=>api(path,{method,body:JSON.stringify(d)});
 $("genericAdd").addEventListener("click",()=>{
   const key=state.page;if(!MODS[key])return;
   const fields=[{name:"title",label:"Título",required:true}];
-  if(PESSOAIS.includes(key))fields.push({name:"employeeId",label:"Colaborador",type:"select",required:true,options:state.employees.map(e=>({value:e.id,label:e.name}))});
+  if(key==="treinamentos")fields.push({name:"employeeIds",label:"Colaboradores participantes (selecione um ou vários)",type:"multiselect",required:true,options:state.employees.filter(e=>e.status==="active").map(e=>({value:e.id,label:e.name}))});
+  else if(PESSOAIS.includes(key))fields.push({name:"employeeId",label:"Colaborador",type:"select",required:true,options:state.employees.map(e=>({value:e.id,label:e.name}))});
   if(["folha","beneficios"].includes(key))fields.push({name:"amount",label:"Valor (R$)"});
   fields.push({name:"details",label:"Detalhes",type:"textarea",full:true});
   openForm($("addLabel").textContent,fields,d=>send("/records/"+key,"POST",d));
