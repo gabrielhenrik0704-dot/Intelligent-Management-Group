@@ -11,7 +11,7 @@ async function load(){
   $("times").innerHTML=t.items.slice(0,10).map(x=>li(`${when(x.clock_in)} → ${when(x.clock_out)}`)).join("")||li("Sem registros.");
   $("leaves").innerHTML=l.items.map(x=>li(`${day(x.start_date)} a ${day(x.end_date)} (${x.days} dias): ${label[x.status]}`)).join("")||li("Sem solicitações.");
   $("docs").innerHTML=d.items.map(x=>`<details class="border rounded p-2 mb-2"><summary>${esc(x.title)}: ${label[x.status]}</summary><p style="white-space:pre-wrap">${esc(x.content)}</p>${x.status==="pending"?`<button class="btn btn-success btn-sm" data-id="${x.id}" data-s="accepted">Aceitar</button> <button class="btn btn-outline-danger btn-sm" data-id="${x.id}" data-s="refused">Recusar</button>`:""}</details>`).join("")||"Nenhum documento.";
-  $("notifications").innerHTML=n.items.map(x=>`<div class="border rounded p-2 mb-2"><b>${esc(x.title)}</b><p class="mb-1">${esc(x.message)}</p><small class="text-muted">${new Date(x.created_at).toLocaleString("pt-BR")}</small>${x.read_at?"":" <button class=\"btn btn-sm btn-outline-primary ms-2\" data-notice="${x.id}">Marcar como lida</button>"}</div>`).join("")||"Nenhuma notificação.";
+  $("notifications").innerHTML=n.items.map(x=>`<div class="border rounded p-2 mb-2"><b>${esc(x.title)}</b><p class="mb-1">${esc(x.message)}</p><small class="text-muted">${new Date(x.created_at).toLocaleString("pt-BR")}</small>${x.read_at?"":" <button class=\"btn btn-sm btn-outline-primary ms-2\" data-notice='"+x.id+"'>Marcar como lida</button>"}</div>`).join("")||"Nenhuma notificação.";
 }
 const run=async f=>{try{const r=await f();say(r?.message||"Feito.");await load();}catch(e){say(e.message);}};
 $("clock").onclick=()=>run(()=>api("/ponto","POST"));
