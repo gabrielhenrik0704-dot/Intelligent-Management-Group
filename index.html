@@ -49,6 +49,21 @@
     <article class="kpi-card"><div class="kpi-top"><span>Ausências hoje</span><span class="kpi-icon orange">◷</span></div><div class="kpi-value">—</div></article>
     <article class="kpi-card"><div class="kpi-top"><span>Vagas em aberto</span><span class="kpi-icon violet">♧</span></div><div class="kpi-value">—</div></article>
    </div>
+   <div class="dashboard-grid tech-dashboard-grid">
+    <section class="panel">
+     <div class="panel-head"><div><h3>Atividade recente</h3><p>Últimas movimentações registradas no workspace.</p></div><button class="text-btn" data-page-link="relatorios">Ver histórico →</button></div>
+     <div class="activity-list" id="dashboardActivity"><div class="module-state"><b>Carregando atividade</b>Buscando movimentações reais do sistema.</div></div>
+    </section>
+    <section class="panel">
+     <div class="panel-head"><div><h3>Acesso rápido</h3><p>Atalhos para as rotinas mais utilizadas.</p></div></div>
+     <div class="task-list">
+      <button class="task" data-page-link="colaboradores"><span class="task-symbol" style="background:#163a55;color:#56d9e8">♙</span><span><b>Gerenciar colaboradores</b><small>Cadastros, cargos e acessos</small></span><span class="task-arrow">→</span></button>
+      <button class="task" data-page-link="documentos"><span class="task-symbol" style="background:#20345b;color:#91aaff">▧</span><span><b>Documentos e assinaturas</b><small>Enviar e acompanhar documentos</small></span><span class="task-arrow">→</span></button>
+      <button class="task" data-page-link="folha"><span class="task-symbol" style="background:#174238;color:#65d9b8">▤</span><span><b>Folha e pagamentos</b><small>Holerites e comprovantes</small></span><span class="task-arrow">→</span></button>
+      <button class="task" data-page-link="treinamentos"><span class="task-symbol" style="background:#3b2b54;color:#c2a2ff">◇</span><span><b>Treinamentos</b><small>Turmas e participantes</small></span><span class="task-arrow">→</span></button>
+     </div>
+    </section>
+   </div>
    <div class="footer-note">IMG Intelligent Management Group <span>·</span> Ambiente de gestão <span>·</span> 2026</div>
   </section>
   <section class="page-view hidden" data-view="generic"><div class="welcome-row"><div><div class="eyebrow">IMG WORKSPACE / MÓDULO</div><h1 id="genericTitle">Colaboradores</h1><p class="subheading" id="genericDesc">Centralize informações e acompanhe sua equipe.</p></div><div class="welcome-actions"><button class="btn btn-light" id="exportBtn">↓ Exportar</button><button class="btn btn-primary" id="genericAdd">＋ <span id="addLabel">Adicionar</span></button></div></div><div class="module-banner"><div class="module-banner-icon" id="moduleIcon">♙</div><div><b id="moduleBannerTitle">Gestão inteligente, em um só lugar.</b><p>Organize processos, acompanhe indicadores e mantenha tudo conectado à jornada das pessoas.</p></div><span class="demo-chip">DADOS DA ORGANIZAÇÃO</span></div><div class="section-heading"><div><h2 id="tableTitle">Registros</h2><p>Registros da sua organização.</p></div><div class="table-tools"><input id="tableSearch" placeholder="⌕ Buscar neste módulo..."></div></div><div class="panel table-panel"><div class="table-scroll"><table><thead><tr id="tableHead"><th>Nome</th><th>Área</th><th>Status</th><th>Atualizado</th><th></th></tr></thead><tbody id="tableBody"></tbody></table></div><div class="table-footer"><span id="rowCount">Exibindo registros demonstrativos</span></div></div><div class="footer-note">IMG Intelligent Management Group <span>·</span> Ambiente de gestão <span>·</span> 2026</div></section>
