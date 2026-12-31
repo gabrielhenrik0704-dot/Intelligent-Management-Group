@@ -56,3 +56,8 @@
 .signature-name-label{display:block;font-size:10px;font-weight:800;color:#a9bfd4;margin-bottom:6px}
 .signature-legal{font-size:10px;color:#7f98b3;margin:9px 0 14px}
 @media(max-width:600px){.signature-card-head{display:block}.signature-status{display:inline-block;margin-top:9px}.signature-dialog{padding:22px 17px}}
+
+#signatureCanvas{display:block;width:100%;height:130px;background:#f7fbff;border:1px dashed #5e83a7;border-radius:9px;touch-action:none;cursor:crosshair}
+.signature-pad-actions{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:6px 0 14px}
+.signature-pad-actions span{font-size:10px;color:#8fa9c3}
+.signature-pad-actions button{border:0;background:transparent;color:#54d3e5;font-size:10px;font-weight:800}
