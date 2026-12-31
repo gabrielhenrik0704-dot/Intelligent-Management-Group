@@ -1,4 +1,4 @@
-const MODS={comunicacao:["Ativo","Encerrado","Encerrar"],recrutamento:["Aberta","Encerrada","Encerrar"],desempenho:["Aberta","Concluída","Concluir"],folha:["Pendente","Pago","Marcar pago"],beneficios:["Ativo","Encerrado","Encerrar"],treinamentos:["Pendente","Concluído","Concluir"]};
+const MODS={recrutamento:["Aberta","Encerrada","Encerrar"],comunicacao:["Ativo","Encerrado","Encerrar"],recrutamento:["Aberta","Encerrada","Encerrar"],desempenho:["Aberta","Concluída","Concluir"],folha:["Pendente","Pago","Marcar pago"],beneficios:["Ativo","Encerrado","Encerrar"],treinamentos:["Pendente","Concluído","Concluir"]};
 const PESSOAIS=["folha","desempenho","beneficios","treinamentos"];
 const money=v=>v==null?"—":Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 function table(heads,rows){$("tableHead").innerHTML=heads.map(h=>`<th>${h}</th>`).join("");$("tableBody").innerHTML=rows.join("");$("rowCount").textContent=`${rows.length} registro(s)`;}
