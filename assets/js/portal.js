@@ -3,11 +3,12 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const day=s=>new Date(s).toLocaleDateString("pt-BR",{timeZone:"UTC"});
 const when=s=>s?new Date(s).toLocaleString("pt-BR"):"em aberto";
 const label={pending:"Pendente",approved:"Aprovado",rejected:"Rejeitado",accepted:"Assinado",refused:"Recusado",active:"Aguardando assinatura",done:"Assinado"};
-let currentSignature=null;
+let currentSignature=null,signatureInk=false;
 async function api(path,method="GET",data){const r=await fetch("/api"+path,{method,headers:{"Content-Type":"application/json"},body:data&&JSON.stringify(data)});const d=await r.json().catch(()=>({}));if(r.status===401)location.replace("/login.html");if(!r.ok)throw new Error(d.message||"Falha na solicitação.");return d;}
 const say=t=>{$("msg").textContent=t;$("msg").classList.remove("d-none");};
 const li=t=>`<li class="list-group-item">${t}</li>`;
-function closeSignature(){$("signatureModal").classList.add("d-none");$("signatureForm").reset();currentSignature=null;}
+function closeSignature(){$("signatureModal").classList.add("d-none");$("signatureForm").reset();currentSignature=null;signatureInk=false;}
+function setupSignaturePad(){const canvas=$("signatureCanvas"),ctx=canvas.getContext("2d");const rect=canvas.getBoundingClientRect();canvas.width=Math.max(320,Math.round(rect.width*2));canvas.height=260;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle="#10243d";ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";let drawing=false;const point=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};};canvas.onpointerdown=e=>{drawing=true;signatureInk=true;canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y);};canvas.onpointermove=e=>{if(!drawing)return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();};const stop=()=>{drawing=false;};canvas.onpointerup=stop;canvas.onpointercancel=stop;$("signatureClear").onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);signatureInk=false;};}
 function openSignature(kind,item){
  currentSignature={kind,id:item.id};
  const file=item.file_name? `<div class="signature-file"><span>▤</span><div><b>${esc(item.file_name)}</b><small>Arquivo disponibilizado pelo RH</small></div></div>`:`<div class="signature-file"><span>▧</span><div><b>${esc(item.title)}</b><small>Documento digital</small></div></div>`;
@@ -15,7 +16,7 @@ function openSignature(kind,item){
  $("signatureReview").innerHTML=`<div class="signature-doc-title">${esc(item.title)}</div>${file}<div class="signature-instructions">${esc(item.details||item.content||"Documento disponibilizado para conferência e assinatura.")}</div>${url}<div class="signature-timeline"><span class="current"></span><div><b>Documento recebido</b><small>Disponível para sua conferência</small></div><span></span><div><b>Assinatura pendente</b><small>Aguardando sua confirmação</small></div></div>`;
  $("signatureTitle").textContent=kind==="payroll"?"Assinar holerite":"Assinar documento";
  $("signatureHelp").textContent="Confira o arquivo e as informações. A assinatura será registrada no histórico do IMG.";
- $("signatureModal").classList.remove("d-none");$("signatureName").focus();
+ $("signatureModal").classList.remove("d-none");setupSignaturePad();$("signatureName").focus();
 }
 async function load(){
  const [t,l,d,n,p]=await Promise.all([api("/ponto"),api("/leaves"),api("/documents"),api("/notifications"),api("/payroll")]);
@@ -34,7 +35,7 @@ $("payroll").onclick=e=>{const b=e.target.closest("[data-start-pay]");if(b){cons
 $("notifications").onclick=e=>{const b=e.target.closest("[data-notice]");if(b)run(()=>api("/notifications/"+b.dataset.notice,"PATCH",{}));};
 $("signatureClose").onclick=closeSignature;
 $("signatureModal").onclick=e=>{if(e.target===$("signatureModal"))closeSignature();};
-$("signatureForm").onsubmit=e=>{e.preventDefault();if(!currentSignature)return;const name=$("signatureName").value.trim();if(name.length<4){say("Digite seu nome completo.");return;}const target=currentSignature;const request=target.kind==="document"?api("/documents/"+target.id,"PATCH",{status:"accepted",signerName:name}):api("/payroll/"+target.id+"/sign","POST",{signerName:name});run(async()=>{const result=await request;closeSignature();return result;});};
+$("signatureForm").onsubmit=e=>{e.preventDefault();if(!currentSignature)return;const name=$("signatureName").value.trim();if(name.length<4){say("Digite seu nome completo.");return;}if(!signatureInk){say("Desenhe sua assinatura no campo indicado antes de continuar.");return;}const target=currentSignature;const signatureData=$("signatureCanvas").toDataURL("image/png");const request=target.kind==="document"?api("/documents/"+target.id,"PATCH",{status:"accepted",signerName:name,signatureData}):api("/payroll/"+target.id+"/sign","POST",{signerName:name,signatureData});run(async()=>{const result=await request;closeSignature();return result;});};
 $("docs").addEventListener("click",e=>{const b=e.target.closest("[data-refuse-doc]");if(b&&confirm("Deseja realmente recusar este documento?"))run(()=>api("/documents/"+b.dataset.refuseDoc,"PATCH",{status:"refused",signerName:""}));});
 $("out").onclick=async()=>{await api("/auth/logout","POST");location.href="/login.html";};
 api("/auth/me").then(d=>{$("hello").textContent="Olá, "+d.user.name;return load();}).catch(e=>say(e.message));
