@@ -26,7 +26,7 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
   if(p==="documents"&&m==="POST"&&admin){
     const b=await body(req);
     if(!b.title?.trim()||!b.employeeId||!b.file?.data||!b.file?.name)return done(400,{message:"Informe colaborador, título e selecione um arquivo."});
-    const raw=Buffer.from(String(b.file.data).replace(/^data:[^;]+;base64,/,""),"base64");if(!raw.length||raw.length>3400000)return done(413,{message:"O arquivo deve ter até 3,4 MB."});
+    const raw=Buffer.from(String(b.file.data).replace(/^data:[^;]+;base64,/,""),"base64");if(!raw.length||raw.length>3000000)return done(413,{message:"O arquivo deve ter até 3 MB."});
     const id=randomUUID(), blob=await put("img/documentos/"+org+"/"+id+"-"+String(b.file.name).replace(/[^\\w.\\-]+/g,"_"),raw,{access:"private",contentType:b.file.type||"application/octet-stream",addRandomSuffix:true});
     const r=await sql`INSERT INTO documents(id,organization_id,employee_id,title,content,file_path,file_name,file_type) SELECT ${id},${org},id,${b.title.trim().slice(0,160)},${b.content||"Documento anexado pelo RH."},${blob.pathname},${String(b.file.name).slice(0,255)},${b.file.type||"application/octet-stream"} FROM employees WHERE id=${b.employeeId} AND organization_id=${org} RETURNING id`;
     if(!r.length)return done(404,{message:"Colaborador não encontrado."});
