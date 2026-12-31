@@ -1,0 +1,11 @@
+### Execute once after configuring DATABASE_URL, SESSION_SECRET and IMG_SETUP_KEY
+POST https://YOUR-DOMAIN/api/auth/setup
+Content-Type: application/json
+
+{
+  "setupKey": "YOUR_IMG_SETUP_KEY",
+  "organization": "Nome da empresa",
+  "name": "Administrador",
+  "email": "admin@empresa.com",
+  "password": "Use-uma-senha-forte-com-12-caracteres"
+}

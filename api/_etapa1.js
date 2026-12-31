@@ -1,0 +1,50 @@
+// Retorna true quando a requisição já foi respondida.
+import modulos from "./_modulos.js";
+export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,randomUUID}){
+  const done=(s,d)=>{send(res,s,d);return true;};
+  const [me]=await sql`SELECT u.role,u.employee_id,u.active,e.status FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.id=${user.sub}`;
+  if(!me||!me.active||me.status==="inactive")return done(401,{message:"Acesso desativado."});
+  const admin=me.role==="admin", own=me.employee_id, org=user.orgId, m=req.method;
+  if(p==="ponto"&&m==="GET")return done(200,{items:await sql`SELECT t.id,t.clock_in,t.clock_out,e.name AS employee FROM time_entries t JOIN employees e ON e.id=t.employee_id WHERE t.organization_id=${org} AND (${admin} OR t.employee_id=${own}) ORDER BY t.clock_in DESC LIMIT 100`});
+  if(p==="ponto"&&m==="POST"){
+    if(!own)return done(403,{message:"Somente colaboradores registram ponto."});
+    let r=await sql`UPDATE time_entries SET clock_out=NOW() WHERE employee_id=${own} AND clock_out IS NULL RETURNING id`;
+    const type=r.length?"Saída":"Entrada";
+    if(!r.length)await sql`INSERT INTO time_entries(id,organization_id,employee_id) VALUES(${randomUUID()},${org},${own})`;
+    return done(200,{message:type+" registrada."});
+  }
+  if(p==="documents"&&m==="GET")return done(200,{items:await sql`SELECT d.id,d.title,d.content,d.status,e.name AS employee FROM documents d JOIN employees e ON e.id=d.employee_id WHERE d.organization_id=${org} AND (${admin} OR d.employee_id=${own}) ORDER BY d.created_at DESC LIMIT 100`});
+  if(p==="documents"&&m==="POST"&&admin){
+    const b=await body(req);
+    if(!b.title?.trim()||!b.content?.trim())return done(400,{message:"Informe título e texto."});
+    const id=randomUUID(), r=await sql`INSERT INTO documents(id,organization_id,employee_id,title,content) SELECT ${id},${org},id,${b.title.trim().slice(0,160)},${b.content.trim()} FROM employees WHERE id=${b.employeeId} AND organization_id=${org} RETURNING id`;
+    if(!r.length)return done(404,{message:"Colaborador não encontrado."});
+    await audit(user,"create","document",id);return done(201,{ok:true});
+  }
+  const doc=p.match(/^documents\/([0-9a-f-]{36})$/i);
+  if(doc&&m==="PATCH"&&own){
+    const b=await body(req);
+    if(!["accepted","refused"].includes(b.status))return done(400,{message:"Resposta inválida."});
+    const r=await sql`UPDATE documents SET status=${b.status},answered_at=NOW() WHERE id=${doc[1]} AND employee_id=${own} AND status='pending' RETURNING id`;
+    if(!r.length)return done(404,{message:"Documento indisponível."});
+    await audit(user,b.status,"document",doc[1]);return done(200,{ok:true});
+  }
+  if(p==="acessos"&&m==="POST"&&admin){
+    const b=await body(req);
+    if(String(b.password||"").length<12)return done(400,{message:"A senha precisa de 12 caracteres ou mais."});
+    const hash=await bcrypt.hash(b.password,12);
+    const r=await sql`INSERT INTO users(id,organization_id,name,email,password_hash,role,employee_id) SELECT ${randomUUID()},organization_id,name,email,${hash},'employee',id FROM employees WHERE id=${b.employeeId} AND organization_id=${org} ON CONFLICT DO NOTHING RETURNING id`;
+    if(!r.length)return done(409,{message:"Este colaborador ou e-mail já tem acesso."});
+    await audit(user,"create","access",r[0].id);return done(201,{ok:true});
+  }
+  if(await modulos({p,req,user,sql,body,audit,randomUUID,admin,own,done}))return true;
+  if(admin)return false;
+  if(p==="leaves"&&m==="GET")return done(200,{items:await sql`SELECT start_date,end_date,days,status FROM leave_requests WHERE employee_id=${own} AND organization_id=${org} ORDER BY created_at DESC`});
+  if(p==="leaves"&&m==="POST"){
+    const b=await body(req);
+    if(!b.startDate||!b.endDate||b.endDate<b.startDate)return done(400,{message:"Período inválido."});
+    await sql`INSERT INTO leave_requests(id,organization_id,employee_id,start_date,end_date,days,requested_by) VALUES(${randomUUID()},${org},${own},${b.startDate},${b.endDate},(${b.endDate}::date-${b.startDate}::date)+1,${user.sub})`;
+    return done(201,{ok:true});
+  }
+  return done(403,{message:"Sem permissão."});
+}
