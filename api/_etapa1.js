@@ -1,6 +1,7 @@
 // Retorna true quando a requisição já foi respondida.
 import modulos from "./_modulos.js";
-import { put } from "@vercel/blob";
+import { put, get } from "@vercel/blob";
+import { Readable } from "node:stream";
 export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,randomUUID}){
   const done=(s,d)=>{send(res,s,d);return true;};
   const [me]=await sql`SELECT u.role,u.employee_id,u.active,e.status FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.id=${user.sub}`;
@@ -13,6 +14,13 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
     const type=r.length?"Saída":"Entrada";
     if(!r.length)await sql`INSERT INTO time_entries(id,organization_id,employee_id) VALUES(${randomUUID()},${org},${own})`;
     return done(200,{message:type+" registrada."});
+  }
+  const fileMatch=p.match(/^files\/([0-9a-f-]{36})\/download$/i);
+  if(fileMatch&&m==="GET"){
+    const rows=await sql`SELECT file_path,file_name,file_type,employee_id FROM documents WHERE id=${fileMatch[1]} AND organization_id=${org} UNION ALL SELECT file_path,file_name,file_type,employee_id FROM records WHERE id=${fileMatch[1]} AND organization_id=${org} LIMIT 1`;
+    const f=rows[0];if(!f?.file_path||(!admin&&f.employee_id!==own))return done(404,{message:"Arquivo não encontrado ou sem permissão."});
+    const blob=await get(f.file_path,{access:"private"});if(!blob)return done(404,{message:"Arquivo não encontrado no armazenamento."});
+    res.statusCode=200;res.setHeader("Content-Type",f.file_type||"application/octet-stream");res.setHeader("Content-Disposition","attachment");res.setHeader("Cache-Control","private, no-store");Readable.fromWeb(blob.stream).pipe(res);return true;
   }
   if(p==="documents"&&m==="GET")return done(200,{items:await sql`SELECT d.id,d.title,d.content,d.status,d.file_path,d.file_name,d.file_type,e.name AS employee,ds.signer_name,ds.signed_at FROM documents d JOIN employees e ON e.id=d.employee_id LEFT JOIN document_signatures ds ON ds.document_id=d.id AND ds.decision='signed' WHERE d.organization_id=${org} AND (${admin} OR d.employee_id=${own}) ORDER BY d.created_at DESC LIMIT 100`});
   if(p==="documents"&&m==="POST"&&admin){
