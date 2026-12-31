@@ -1,5 +1,6 @@
 // Retorna true quando a requisição já foi respondida.
 import modulos from "./_modulos.js";
+import { put } from "@vercel/blob";
 export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,randomUUID}){
   const done=(s,d)=>{send(res,s,d);return true;};
   const [me]=await sql`SELECT u.role,u.employee_id,u.active,e.status FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.id=${user.sub}`;
@@ -16,8 +17,10 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
   if(p==="documents"&&m==="GET")return done(200,{items:await sql`SELECT d.id,d.title,d.content,d.status,d.file_path,d.file_name,d.file_type,e.name AS employee,ds.signer_name,ds.signed_at FROM documents d JOIN employees e ON e.id=d.employee_id LEFT JOIN document_signatures ds ON ds.document_id=d.id AND ds.decision='signed' WHERE d.organization_id=${org} AND (${admin} OR d.employee_id=${own}) ORDER BY d.created_at DESC LIMIT 100`});
   if(p==="documents"&&m==="POST"&&admin){
     const b=await body(req);
-    if(!b.title?.trim()||!b.content?.trim())return done(400,{message:"Informe título e texto."});
-    const id=randomUUID(), r=await sql`INSERT INTO documents(id,organization_id,employee_id,title,content) SELECT ${id},${org},id,${b.title.trim().slice(0,160)},${b.content.trim()} FROM employees WHERE id=${b.employeeId} AND organization_id=${org} RETURNING id`;
+    if(!b.title?.trim()||!b.employeeId||!b.file?.data||!b.file?.name)return done(400,{message:"Informe colaborador, título e selecione um arquivo."});
+    const raw=Buffer.from(String(b.file.data).replace(/^data:[^;]+;base64,/,""),"base64");if(!raw.length||raw.length>3400000)return done(413,{message:"O arquivo deve ter até 3,4 MB."});
+    const id=randomUUID(), blob=await put("img/documentos/"+org+"/"+id+"-"+String(b.file.name).replace(/[^\\w.\\-]+/g,"_"),raw,{access:"private",contentType:b.file.type||"application/octet-stream",addRandomSuffix:true});
+    const r=await sql`INSERT INTO documents(id,organization_id,employee_id,title,content,file_path,file_name,file_type) SELECT ${id},${org},id,${b.title.trim().slice(0,160)},${b.content||"Documento anexado pelo RH."},${blob.pathname},${String(b.file.name).slice(0,255)},${b.file.type||"application/octet-stream"} FROM employees WHERE id=${b.employeeId} AND organization_id=${org} RETURNING id`;
     if(!r.length)return done(404,{message:"Colaborador não encontrado."});
     await audit(user,"create","document",id);return done(201,{ok:true});
   }
