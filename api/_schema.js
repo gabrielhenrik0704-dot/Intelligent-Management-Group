@@ -49,6 +49,13 @@ export default async function ensureSchema(sql) {
     employee_id uuid NOT NULL REFERENCES employees(id), title varchar(160) NOT NULL, content text NOT NULL,
     status varchar(20) NOT NULL DEFAULT 'pending', answered_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
   )`;
+
+  await sql`CREATE TABLE IF NOT EXISTS notifications (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    user_id uuid REFERENCES users(id), title varchar(160) NOT NULL, message text NOT NULL,
+    read_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(organization_id,user_id,created_at DESC)`;
   await sql`CREATE TABLE IF NOT EXISTS records (
     id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id), module varchar(30) NOT NULL,
     employee_id uuid REFERENCES employees(id), title varchar(160) NOT NULL, details text, amount numeric(12,2),
