@@ -1,0 +1,62 @@
+export default async function ensureSchema(sql) {
+  await sql`CREATE EXTENSION IF NOT EXISTS pgcrypto`;
+  await sql`CREATE TABLE IF NOT EXISTS organizations (
+    id uuid PRIMARY KEY, name varchar(120) NOT NULL, slug varchar(80) UNIQUE NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS users (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    name varchar(140) NOT NULL, email varchar(190) NOT NULL UNIQUE,
+    password_hash text NOT NULL, role varchar(30) NOT NULL DEFAULT 'admin',
+    active boolean NOT NULL DEFAULT true, employee_id uuid UNIQUE,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS departments (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    name varchar(120) NOT NULL, cost_center varchar(60), status varchar(20) NOT NULL DEFAULT 'active',
+    created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(organization_id,name)
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS employees (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    department_id uuid REFERENCES departments(id), name varchar(140) NOT NULL,
+    email varchar(190) NOT NULL, phone varchar(40), job_title varchar(120),
+    hire_date date, status varchar(20) NOT NULL DEFAULT 'active',
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE(organization_id,email)
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS employees_org_name_idx ON employees(organization_id,name)`;
+  await sql`CREATE TABLE IF NOT EXISTS leave_requests (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    employee_id uuid NOT NULL REFERENCES employees(id), start_date date NOT NULL, end_date date NOT NULL,
+    days integer NOT NULL CHECK(days>0), reason text, status varchar(20) NOT NULL DEFAULT 'pending',
+    requested_by uuid REFERENCES users(id), reviewed_by uuid REFERENCES users(id), reviewed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(), CHECK(end_date>=start_date)
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS audit_logs (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    user_id uuid REFERENCES users(id), action varchar(40) NOT NULL, entity varchar(60) NOT NULL,
+    entity_id uuid, details jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS audit_org_created_idx ON audit_logs(organization_id,created_at DESC)`;
+  await sql`CREATE TABLE IF NOT EXISTS login_attempts (email varchar(190) NOT NULL, at timestamptz NOT NULL DEFAULT now())`;
+  await sql`CREATE TABLE IF NOT EXISTS time_entries (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    employee_id uuid NOT NULL REFERENCES employees(id), clock_in timestamptz NOT NULL DEFAULT now(), clock_out timestamptz
+  )`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS one_open_entry ON time_entries(employee_id) WHERE clock_out IS NULL`;
+  await sql`CREATE TABLE IF NOT EXISTS documents (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id),
+    employee_id uuid NOT NULL REFERENCES employees(id), title varchar(160) NOT NULL, content text NOT NULL,
+    status varchar(20) NOT NULL DEFAULT 'pending', answered_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS records (
+    id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES organizations(id), module varchar(30) NOT NULL,
+    employee_id uuid REFERENCES employees(id), title varchar(160) NOT NULL, details text, amount numeric(12,2),
+    status varchar(20) NOT NULL DEFAULT 'active', created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_employee_id_fkey') THEN
+      ALTER TABLE users ADD CONSTRAINT users_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES employees(id);
+    END IF;
+  END $$`;
+}
