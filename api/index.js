@@ -163,7 +163,7 @@ export default async function handler(req,res){
       return send(res,200,{items:rows});
     }
     if(p==="leaves"&&req.method==="POST"){
-      const b=await body(req); if(!b.employeeId||!b.startDate||!b.endDate)return send(res,400,{message:"Colaborador e período são obrigatórios."});
+      const b=await body(req); if(!b.employeeId||!b.startDate||!b.endDate)return send(res,400,{message:"Colaborador e período são obrigatórios."}); if(!/^\d{4}-\d{2}-\d{2}$/.test(b.startDate)||!/^\d{4}-\d{2}-\d{2}$/.test(b.endDate)||b.endDate<b.startDate)return send(res,400,{message:"Informe um período válido: a data final deve ser igual ou posterior à inicial."});
       const id=randomUUID(); const rows=await sql`INSERT INTO leave_requests(id,organization_id,employee_id,start_date,end_date,days,reason,status,requested_by) SELECT ${id},${user.orgId},e.id,${b.startDate},${b.endDate},(${b.endDate}::date-${b.startDate}::date)+1,${b.reason||null},'pending',${user.sub} FROM employees e WHERE e.id=${b.employeeId} AND e.organization_id=${user.orgId} RETURNING id,start_date,end_date,days,reason,status`;
       if(!rows.length)return send(res,404,{message:"Colaborador não encontrado."}); await audit(user,"create","leave",id); return send(res,201,{item:rows[0]});
     }
