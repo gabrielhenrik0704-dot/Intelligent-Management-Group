@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vercel dev",
-    "check": "node --check 'api/index.js' && node --check assets/js/app.js && node --check assets/js/login.js"
+    "check": "node --check api/index.js && node --check api/_etapa1.js && node --check api/_modulos.js && node --check assets/js/app.js && node --check assets/js/login.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

@@ -40,15 +40,30 @@ export default async function handler(req,res){
   try {
     const url=new URL(req.url,"https://img.local");
     const p=(url.searchParams.get("path")??url.pathname).replace(/^\/api\/?/,"").replace(/\/+$/,"");
-    if(p==="health"&&req.method==="GET") return send(res,200,{ok:true,service:"IMG API",database:sql?"configured":"not_configured"});
+    if(p==="health"&&req.method==="GET") return send(res,200,{ok:true,service:"IMG API",database:sql?"configured":"not_configured",sessionSecret:Boolean(secret&&secret.length>=32),setupKey:Boolean(process.env.IMG_SETUP_KEY)});
+    if(p==="auth/setup-status"&&req.method==="GET"){
+      if(!sql) return send(res,200,{initialized:false,database:false,setupKey:Boolean(process.env.IMG_SETUP_KEY)});
+      try{
+        const existing=await sql`SELECT id FROM users LIMIT 1`;
+        return send(res,200,{initialized:existing.length>0,database:true,setupKey:Boolean(process.env.IMG_SETUP_KEY)});
+      }catch(e){
+        return send(res,200,{initialized:false,database:true,setupKey:Boolean(process.env.IMG_SETUP_KEY),error:"schema_pending"});
+      }
+    }
     if(p==="auth/setup"&&req.method==="POST"){
       requireDb(); requireSetup(); const b=await body(req);
       if(!safeEqual(String(b.setupKey||""),process.env.IMG_SETUP_KEY))return send(res,403,{message:"Chave de configuração inválida."});
       if(!validText(b.organization,120)||!validText(b.name,120)||!validText(b.email,190)||!validText(b.password,200)||b.password.length<12)return send(res,400,{message:"Informe empresa, nome, e-mail e senha com pelo menos 12 caracteres."});
-      const existing=await sql`SELECT id FROM users LIMIT 1`; if(existing.length)return send(res,409,{message:"A configuração inicial já foi concluída."});
       const orgId=randomUUID(), userId=randomUUID(), hash=await bcrypt.hash(b.password,12);
-      await sql`INSERT INTO organizations(id,name,slug) VALUES(${orgId},${b.organization.trim()},${orgId})`;
-      await sql`INSERT INTO users(id,organization_id,name,email,password_hash,role) VALUES(${userId},${orgId},${b.name.trim()},${b.email.toLowerCase().trim()},${hash},'admin')`;
+      const emailNorm=b.email.toLowerCase().trim(), orgName=b.organization.trim(), userName=b.name.trim();
+      const inserted=await sql`
+        WITH guard AS (SELECT pg_advisory_xact_lock(984512341)),
+        chk AS (SELECT 1 FROM guard WHERE NOT EXISTS (SELECT 1 FROM users LIMIT 1)),
+        ins_org AS (INSERT INTO organizations(id,name,slug) SELECT ${orgId},${orgName},${orgId} FROM chk RETURNING id)
+        INSERT INTO users(id,organization_id,name,email,password_hash,role)
+        SELECT ${userId},id,${userName},${emailNorm},${hash},'admin' FROM ins_org
+        RETURNING id`;
+      if(!inserted.length)return send(res,409,{message:"A configuração inicial já foi concluída."});
       return send(res,201,{message:"Organização e administrador criados. Acesse o login."});
     }
     if(p==="auth/login"&&req.method==="POST"){
