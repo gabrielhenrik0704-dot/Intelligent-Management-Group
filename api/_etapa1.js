@@ -13,7 +13,7 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
     if(!r.length)await sql`INSERT INTO time_entries(id,organization_id,employee_id) VALUES(${randomUUID()},${org},${own})`;
     return done(200,{message:type+" registrada."});
   }
-  if(p==="documents"&&m==="GET")return done(200,{items:await sql`SELECT d.id,d.title,d.content,d.status,e.name AS employee FROM documents d JOIN employees e ON e.id=d.employee_id WHERE d.organization_id=${org} AND (${admin} OR d.employee_id=${own}) ORDER BY d.created_at DESC LIMIT 100`});
+  if(p==="documents"&&m==="GET")return done(200,{items:await sql`SELECT d.id,d.title,d.content,d.status,d.file_path,d.file_name,d.file_type,e.name AS employee,ds.signer_name,ds.signed_at FROM documents d JOIN employees e ON e.id=d.employee_id LEFT JOIN document_signatures ds ON ds.document_id=d.id AND ds.decision='signed' WHERE d.organization_id=${org} AND (${admin} OR d.employee_id=${own}) ORDER BY d.created_at DESC LIMIT 100`});
   if(p==="documents"&&m==="POST"&&admin){
     const b=await body(req);
     if(!b.title?.trim()||!b.content?.trim())return done(400,{message:"Informe título e texto."});
@@ -25,9 +25,12 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
   if(doc&&m==="PATCH"&&own){
     const b=await body(req);
     if(!["accepted","refused"].includes(b.status))return done(400,{message:"Resposta inválida."});
+    if(b.status==="accepted"&&String(b.signerName||"").trim().toLowerCase()!==String(user.name||"").trim().toLowerCase())return done(400,{message:"Digite seu nome completo exatamente como aparece no cadastro para assinar."});
     const r=await sql`UPDATE documents SET status=${b.status},answered_at=NOW() WHERE id=${doc[1]} AND employee_id=${own} AND status='pending' RETURNING id`;
-    if(!r.length)return done(404,{message:"Documento indisponível."});
-    await audit(user,b.status,"document",doc[1]);return done(200,{ok:true});
+    if(!r.length)return done(404,{message:"Documento indisponível ou já respondido."});
+    await sql`INSERT INTO document_signatures(id,organization_id,document_id,user_id,employee_id,signer_name,decision) VALUES(${randomUUID()},${org},${doc[1]},${user.sub},${own},${String(b.signerName||user.name).trim()},${b.status==="accepted"?"signed":"refused"})`;
+    await audit(user,b.status==="accepted"?"sign":"refuse","document",doc[1],{signerName:String(b.signerName||user.name).trim()});
+    return done(200,{ok:true,message:b.status==="accepted"?"Documento assinado com sucesso.":"Documento recusado."});
   }
   if(p==="acessos"&&m==="POST"&&admin){
     const b=await body(req);
