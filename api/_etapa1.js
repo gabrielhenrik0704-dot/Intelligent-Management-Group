@@ -32,6 +32,18 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
     await audit(user,b.status==="accepted"?"sign":"refuse","document",doc[1],{signerName:String(b.signerName||user.name).trim()});
     return done(200,{ok:true,message:b.status==="accepted"?"Documento assinado com sucesso.":"Documento recusado."});
   }
+  if(p==="payroll"&&m==="GET"&&own)return done(200,{items:await sql`SELECT r.id,r.title,r.details,r.amount,r.file_path,r.file_name,r.file_type,r.status,r.created_at,ds.signer_name,ds.signed_at FROM records r LEFT JOIN document_signatures ds ON ds.record_id=r.id AND ds.decision='signed' WHERE r.organization_id=${org} AND r.module='folha' AND r.employee_id=${own} ORDER BY r.created_at DESC LIMIT 100`});
+  const payroll=p.match(/^payroll\/([0-9a-f-]{36})\/sign$/i);
+  if(payroll&&m==="POST"&&own){
+    const b=await body(req);
+    if(String(b.signerName||"").trim().toLowerCase()!==String(user.name||"").trim().toLowerCase())return done(400,{message:"Digite seu nome completo exatamente como aparece no cadastro."});
+    const r=await sql`SELECT id FROM records WHERE id=${payroll[1]} AND organization_id=${org} AND module='folha' AND employee_id=${own} AND status='active'`;
+    if(!r.length)return done(404,{message:"Holerite não encontrado ou já assinado."});
+    await sql`INSERT INTO document_signatures(id,organization_id,record_id,user_id,employee_id,signer_name,decision) VALUES(${randomUUID()},${org},${payroll[1]},${user.sub},${own},${String(b.signerName).trim()},'signed')`;
+    await sql`UPDATE records SET status='done' WHERE id=${payroll[1]} AND organization_id=${org}`;
+    await audit(user,"sign","payroll",payroll[1],{signerName:String(b.signerName).trim()});
+    return done(200,{ok:true,message:"Holerite assinado com sucesso."});
+  }
   if(p==="acessos"&&m==="POST"&&admin){
     const b=await body(req);
     if(String(b.password||"").length<12)return done(400,{message:"A senha precisa de 12 caracteres ou mais."});
