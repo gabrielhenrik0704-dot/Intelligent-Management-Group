@@ -33,7 +33,7 @@ function originOk(req) {
 async function audit(user,action,entity,entityId,details={}) {
   await sql`INSERT INTO audit_logs (id, organization_id, user_id, action, entity, entity_id, details) VALUES (${randomUUID()},${user.orgId},${user.sub},${action},${entity},${entityId||null},${JSON.stringify(details)}::jsonb)`;
 }
-async function body(req){if(req.body!==undefined)return typeof req.body==="string"?JSON.parse(req.body):req.body;let s="";for await(const c of req)s+=c; if(s.length>4700000)throw Object.assign(new Error("Arquivo muito grande. O limite por envio é 3,4 MB."),{status:413}); return s?JSON.parse(s):{};}
+async function body(req){if(req.body!==undefined)return typeof req.body==="string"?JSON.parse(req.body):req.body;let s="";for await(const c of req)s+=c; if(s.length>4700000)throw Object.assign(new Error("Arquivo muito grande. O limite por envio é 3 MB."),{status:413}); return s?JSON.parse(s):{};}
 function requireDb(){if(!sql)throw Object.assign(new Error("DATABASE_URL não configurado. Conecte um PostgreSQL pela Vercel Marketplace."),{status:503});}
 function requireSetup(){if(!process.env.IMG_SETUP_KEY)throw Object.assign(new Error("IMG_SETUP_KEY não configurado."),{status:503});}
 function validText(v,max=160){return typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;}
