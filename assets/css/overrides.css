@@ -9,3 +9,47 @@
 .modal{max-height:90vh;overflow:auto}.modal .modal-actions{position:sticky;bottom:0;background:#fff;padding-top:12px}
 .module-state{padding:34px;text-align:center;color:#778399}.module-state b{display:block;color:#354158;margin-bottom:7px}
 @media(max-width:600px){.login-card{padding:27px 22px}.modal .modal-form{grid-template-columns:1fr}.modal-form .field.full{grid-column:auto}}
+
+
+/* IMG modal: neutraliza o componente .modal do Bootstrap, que por padrão fica oculto. */
+.modal-backdrop:not(.hidden) > .modal{
+  display:block !important;
+  position:relative !important;
+  inset:auto !important;
+  width:min(520px,100%) !important;
+  height:auto !important;
+  max-height:90vh;
+  overflow:auto !important;
+  margin:0 !important;
+  z-index:auto !important;
+  transform:none !important;
+  background:#fff;
+  border-radius:13px;
+  padding:23px;
+  box-shadow:0 25px 80px rgba(7,16,31,.33);
+}
+.modal-backdrop:not(.hidden) .modal-form{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:18px 0;
+}
+.modal-backdrop:not(.hidden) .modal-form .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.modal-backdrop:not(.hidden) .modal-form .field.full{grid-column:1/-1}
+.modal-backdrop:not(.hidden) .modal-form label{font-size:11px;font-weight:700;color:#59657a}
+.modal-backdrop:not(.hidden) .modal-form input,
+.modal-backdrop:not(.hidden) .modal-form select,
+.modal-backdrop:not(.hidden) .modal-form textarea{
+  width:100%;min-height:40px;border:1px solid #dfe5ee;border-radius:8px;
+  padding:10px;background:#fff;color:#182338;font:inherit;font-size:12px;
+}
+.modal-backdrop:not(.hidden) .modal-form input:focus,
+.modal-backdrop:not(.hidden) .modal-form select:focus,
+.modal-backdrop:not(.hidden) .modal-form textarea:focus{
+  outline:2px solid rgba(82,111,218,.18);border-color:#526fda;
+}
+@media(max-width:600px){
+  .modal-backdrop:not(.hidden) > .modal{padding:20px;max-height:88vh}
+  .modal-backdrop:not(.hidden) .modal-form{grid-template-columns:1fr}
+  .modal-backdrop:not(.hidden) .modal-form .field.full{grid-column:auto}
+}
