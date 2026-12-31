@@ -37,7 +37,7 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
     const b=await body(req);
     if(!["accepted","refused"].includes(b.status))return done(400,{message:"Resposta inválida."});
     if(b.status==="accepted"&&String(b.signerName||"").trim().toLowerCase()!==String(user.name||"").trim().toLowerCase())return done(400,{message:"Digite seu nome completo exatamente como aparece no cadastro para assinar."});
-    if(b.status==="accepted"&&(!/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(String(b.signatureData||""))||String(b.signatureData).length>200000))return done(400,{message:"Desenhe sua assinatura antes de confirmar."});
+    if(b.status==="accepted"&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(b.signatureData||""))||String(b.signatureData).length>200000))return done(400,{message:"Desenhe sua assinatura antes de confirmar."});
     const r=await sql`UPDATE documents SET status=${b.status},answered_at=NOW() WHERE id=${doc[1]} AND employee_id=${own} AND status='pending' RETURNING id`;
     if(!r.length)return done(404,{message:"Documento indisponível ou já respondido."});
     await sql`INSERT INTO document_signatures(id,organization_id,document_id,user_id,employee_id,signer_name,decision,signature_data) VALUES(${randomUUID()},${org},${doc[1]},${user.sub},${own},${String(b.signerName||user.name).trim()},${b.status==="accepted"?"signed":"refused"},${b.signatureData||null})`;
@@ -49,7 +49,7 @@ export default async function etapa1({p,req,res,user,sql,send,body,audit,bcrypt,
   if(payroll&&m==="POST"&&own){
     const b=await body(req);
     if(String(b.signerName||"").trim().toLowerCase()!==String(user.name||"").trim().toLowerCase())return done(400,{message:"Digite seu nome completo exatamente como aparece no cadastro."});
-    if(!/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(String(b.signatureData||""))||String(b.signatureData).length>200000)return done(400,{message:"Desenhe sua assinatura antes de confirmar."});
+    if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(b.signatureData||""))||String(b.signatureData).length>200000)return done(400,{message:"Desenhe sua assinatura antes de confirmar."});
     const r=await sql`SELECT id FROM records WHERE id=${payroll[1]} AND organization_id=${org} AND module='folha' AND employee_id=${own} AND status='active'`;
     if(!r.length)return done(404,{message:"Holerite não encontrado ou já assinado."});
     await sql`INSERT INTO document_signatures(id,organization_id,record_id,user_id,employee_id,signer_name,decision,signature_data) VALUES(${randomUUID()},${org},${payroll[1]},${user.sub},${own},${String(b.signerName).trim()},'signed',${b.signatureData})`;
