@@ -15,16 +15,30 @@ export default async function modulos({p,req,user,sql,body,audit,randomUUID,admi
   if(m==="GET"&&!id)return done(200,{items:await sql`SELECT r.id,r.title,r.details,r.amount,r.status,e.name AS employee FROM records r LEFT JOIN employees e ON e.id=r.employee_id WHERE r.organization_id=${org} AND r.module=${mod} AND (${admin} OR r.module='comunicacao' OR r.employee_id=${own}) ORDER BY r.created_at DESC LIMIT 250`});
   if(m==="POST"&&!id&&admin){
     const b=await body(req); if(!b.title?.trim())return done(400,{message:"Informe o título."});
-    let emp=null;
-    if(personal.includes(mod)){
-      const [e]=await sql`SELECT id FROM employees WHERE id=${b.employeeId||null} AND organization_id=${org}`;
-      if(!e)return done(400,{message:"Selecione o colaborador."}); emp=e.id;
+    let employees=[];
+    if(mod==="treinamentos"){
+      const ids=Array.isArray(b.employeeIds)?[...new Set(b.employeeIds)]:[];
+      if(!ids.length)return done(400,{message:"Selecione pelo menos um colaborador para o treinamento."});
+      employees=await sql`SELECT id,name FROM employees WHERE organization_id=${org} AND status='active' AND id=ANY(${ids}::uuid[])`;
+      if(employees.length!==ids.length)return done(400,{message:"Um ou mais colaboradores selecionados não estão ativos ou não pertencem à organização."});
+    }else if(personal.includes(mod)){
+      const [e]=await sql`SELECT id,name FROM employees WHERE id=${b.employeeId||null} AND organization_id=${org}`;
+      if(!e)return done(400,{message:"Selecione o colaborador."}); employees=[e];
     }
-    let v=String(b.amount||"").trim(); if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");
-    if(v&&!/^\d{1,9}(\.\d{1,2})?$/.test(v))return done(400,{message:"Valor inválido."});
-    const newId=randomUUID();
-    await sql`INSERT INTO records(id,organization_id,module,employee_id,title,details,amount) VALUES(${newId},${org},${mod},${emp},${b.title.trim().slice(0,160)},${b.details||null},${v||null})`;
-    await audit(user,"create",mod,newId);return done(201,{ok:true});
+    let v=String(b.amount||"").trim(); if(v.includes(","))v=v.replace(/\\./g,"").replace(",",".");
+    if(v&&!/^\\d{1,9}(\\.\\d{1,2})?$/.test(v))return done(400,{message:"Valor inválido."});
+    const created=[];
+    for(const emp of employees.length?employees:[null]){
+      const newId=randomUUID();
+      await sql`INSERT INTO records(id,organization_id,module,employee_id,title,details,amount) VALUES(${newId},${org},${mod},${emp?.id||null},${b.title.trim().slice(0,160)},${b.details||null},${v||null})`;
+      created.push(newId);
+      if(mod==="treinamentos"){
+        const recipients=await sql`SELECT id FROM users WHERE organization_id=${org} AND employee_id=${emp.id} AND active=true`;
+        for(const recipient of recipients)await sql`INSERT INTO notifications(id,organization_id,user_id,title,message) VALUES(${randomUUID()},${org},${recipient.id},${("Novo treinamento: "+b.title.trim()).slice(0,160)},${"Você foi inscrito(a) no treinamento "+b.title.trim()+". "+(b.details||"Consulte os detalhes com o RH.")})`;
+      }
+    }
+    await audit(user,"create",mod,created[0],{participants:employees.map(e=>e.id)});
+    return done(201,{ok:true,participants:employees.length});
   }
   if(m==="PATCH"&&id&&(admin||mod==="treinamentos")){
     const r=await sql`UPDATE records SET status='done' WHERE id=${id} AND organization_id=${org} AND module=${mod} AND (${admin} OR employee_id=${own}) RETURNING id`;
