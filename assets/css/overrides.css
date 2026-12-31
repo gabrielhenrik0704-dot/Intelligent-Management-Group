@@ -179,3 +179,31 @@ html[data-theme="light"] .module-state{color:#71839a!important}
 html[data-theme="light"] .module-state b{color:#203851!important}
 html[data-theme="light"] .toast{background:#15314a!important;color:#fff!important}
 html[data-theme="light"] .table-status{background:#e3f5ee!important;color:#147a5b!important}
+
+
+/* Ajuste de contraste do banner nos módulos no tema claro */
+html[data-theme="light"] .module-banner,
+html[data-theme="light"] .module-banner h1,
+html[data-theme="light"] .module-banner h2,
+html[data-theme="light"] .module-banner h3,
+html[data-theme="light"] .module-banner b,
+html[data-theme="light"] .module-banner strong,
+html[data-theme="light"] .module-banner span:not(.module-banner-icon) {
+  color: #17324d !important;
+}
+html[data-theme="light"] .module-banner p {
+  color: #526b84 !important;
+}
+html[data-theme="light"] .module-banner .module-banner-icon {
+  color: #42d5e8 !important;
+}
+html[data-theme="light"] .module-banner .demo-chip {
+  color: #48627d !important;
+  background: #f8fbff !important;
+  border-color: #cbdceb !important;
+}
+/* Evita texto claro herdado em avisos e faixas informativas */
+html[data-theme="light"] .notice,
+html[data-theme="light"] .notice * {
+  text-shadow: none !important;
+}
