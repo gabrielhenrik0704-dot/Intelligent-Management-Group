@@ -2,6 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import etapa1 from "./_etapa1.js";
+import ensureSchema from "./_schema.js";
 import { randomUUID } from "node:crypto";
 
 const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
@@ -51,7 +52,7 @@ export default async function handler(req,res){
       }
     }
     if(p==="auth/setup"&&req.method==="POST"){
-      requireDb(); requireSetup(); const b=await body(req);
+      requireDb(); requireSetup(); await ensureSchema(sql); const b=await body(req);
       if(!safeEqual(String(b.setupKey||""),process.env.IMG_SETUP_KEY))return send(res,403,{message:"Chave de configuração inválida."});
       if(!validText(b.organization,120)||!validText(b.name,120)||!validText(b.email,190)||!validText(b.password,200)||b.password.length<12)return send(res,400,{message:"Informe empresa, nome, e-mail e senha com pelo menos 12 caracteres."});
       const orgId=randomUUID(), userId=randomUUID(), hash=await bcrypt.hash(b.password,12);
