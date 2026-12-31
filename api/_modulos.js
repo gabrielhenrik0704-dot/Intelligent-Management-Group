@@ -13,7 +13,7 @@ export default async function modulos({p,req,user,sql,body,audit,randomUUID,admi
   }
   const [,mod,id]=p.match(/^records\/([a-z]+)(?:\/([0-9a-f-]{36}))?$/i)||[];
   if(!modules.includes(mod)||(!admin&&mod==="recrutamento"))return false;
-  if(m==="GET"&&!id)return done(200,{items:await sql`SELECT r.id,r.title,r.details,r.amount,r.status,e.name AS employee FROM records r LEFT JOIN employees e ON e.id=r.employee_id WHERE r.organization_id=${org} AND r.module=${mod} AND (${admin} OR r.module='comunicacao' OR r.employee_id=${own}) ORDER BY r.created_at DESC LIMIT 250`});
+  if(m==="GET"&&!id)return done(200,{items:await sql`SELECT r.id,r.title,r.details,r.amount,r.status,r.file_path,r.file_name,r.file_type,e.name AS employee FROM records r LEFT JOIN employees e ON e.id=r.employee_id WHERE r.organization_id=${org} AND r.module=${mod} AND (${admin} OR r.module='comunicacao' OR r.employee_id=${own}) ORDER BY r.created_at DESC LIMIT 250`});
   if(m==="POST"&&!id&&admin){
     const b=await body(req); if(!b.title?.trim())return done(400,{message:"Informe o título."});
     let uploaded=null;if(mod==="folha"){if(!b.file?.data||!b.file?.name||!b.employeeId)return done(400,{message:"Selecione colaborador e arquivo do holerite."});const raw=Buffer.from(String(b.file.data).replace(/^data:[^;]+;base64,/,""),"base64");if(!raw.length||raw.length>3400000)return done(413,{message:"O arquivo deve ter até 3,4 MB."});uploaded=await put("img/folha/"+org+"/"+randomUUID()+"-"+String(b.file.name).replace(/[^\\w.\\-]+/g,"_"),raw,{access:"private",contentType:b.file.type||"application/octet-stream",addRandomSuffix:true});}
