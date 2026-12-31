@@ -1,3 +1,4 @@
+import { put } from "@vercel/blob";
 const personal=["folha","desempenho","beneficios","treinamentos"];
 const modules=[...personal,"comunicacao","recrutamento"];
 export default async function modulos({p,req,user,sql,body,audit,randomUUID,admin,own,done}){
@@ -15,6 +16,7 @@ export default async function modulos({p,req,user,sql,body,audit,randomUUID,admi
   if(m==="GET"&&!id)return done(200,{items:await sql`SELECT r.id,r.title,r.details,r.amount,r.status,e.name AS employee FROM records r LEFT JOIN employees e ON e.id=r.employee_id WHERE r.organization_id=${org} AND r.module=${mod} AND (${admin} OR r.module='comunicacao' OR r.employee_id=${own}) ORDER BY r.created_at DESC LIMIT 250`});
   if(m==="POST"&&!id&&admin){
     const b=await body(req); if(!b.title?.trim())return done(400,{message:"Informe o título."});
+    let uploaded=null;if(mod==="folha"){if(!b.file?.data||!b.file?.name||!b.employeeId)return done(400,{message:"Selecione colaborador e arquivo do holerite."});const raw=Buffer.from(String(b.file.data).replace(/^data:[^;]+;base64,/,""),"base64");if(!raw.length||raw.length>3400000)return done(413,{message:"O arquivo deve ter até 3,4 MB."});uploaded=await put("img/folha/"+org+"/"+randomUUID()+"-"+String(b.file.name).replace(/[^\\w.\\-]+/g,"_"),raw,{access:"private",contentType:b.file.type||"application/octet-stream",addRandomSuffix:true});}
     let employees=[];
     if(mod==="treinamentos"){
       const ids=Array.isArray(b.employeeIds)?[...new Set(b.employeeIds)]:[];
@@ -30,7 +32,7 @@ export default async function modulos({p,req,user,sql,body,audit,randomUUID,admi
     const created=[];
     for(const emp of employees.length?employees:[null]){
       const newId=randomUUID();
-      await sql`INSERT INTO records(id,organization_id,module,employee_id,title,details,amount) VALUES(${newId},${org},${mod},${emp?.id||null},${b.title.trim().slice(0,160)},${b.details||null},${v||null})`;
+      await sql`INSERT INTO records(id,organization_id,module,employee_id,title,details,amount,file_path,file_name,file_type) VALUES(${newId},${org},${mod},${emp?.id||null},${b.title.trim().slice(0,160)},${b.details||null},${v||null},${uploaded?.pathname||null},${uploaded?String(b.file.name).slice(0,255):null},${uploaded?(b.file.type||"application/octet-stream"):null})`;
       created.push(newId);
       if(mod==="treinamentos"){
         const recipients=await sql`SELECT id FROM users WHERE organization_id=${org} AND employee_id=${emp.id} AND active=true`;
