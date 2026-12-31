@@ -83,6 +83,8 @@ export default async function handler(req,res){
     const user=await auth(req);
     if(p==="auth/me"&&req.method==="GET")return user?send(res,200,{user:{id:user.sub,name:user.name,email:user.email,role:user.role,organizationId:user.orgId}}):send(res,401,{message:"Sessão expirada."});
     if(!user)return send(res,401,{message:"Autenticação necessária."});
+    const [sessionUser]=await sql`SELECT active FROM users WHERE id=${user.sub} AND organization_id=${user.orgId}`;
+    if(!sessionUser?.active)return send(res,401,{message:"Acesso desativado. Entre em contato com o administrador."});
     if(["POST","PATCH","PUT","DELETE"].includes(req.method)&&!originOk(req))return send(res,403,{message:"Origem não permitida."});
 
     if(p==="users"&&req.method==="GET"){
