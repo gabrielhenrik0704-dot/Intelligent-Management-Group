@@ -81,7 +81,7 @@ export default async function handler(req,res){
     if(p==="auth/logout"&&req.method==="POST")return send(res,200,{ok:true},{"Set-Cookie":`${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`});
     requireDb();
     const user=await auth(req);
-    if(p==="auth/me"&&req.method==="GET")return user?send(res,200,{user:{id:user.sub,name:user.name,email:user.email,role:user.role,organizationId:user.orgId}}):send(res,401,{message:"Sessão expirada."});
+    if(p==="auth/me"&&req.method==="GET"){if(!user)return send(res,401,{message:"Sessão expirada."});const [profile]=await sql`SELECT o.name AS organization_name FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.id=${user.sub} AND u.organization_id=${user.orgId} AND u.active=true`;if(!profile)return send(res,401,{message:"Acesso desativado."});return send(res,200,{user:{id:user.sub,name:user.name,email:user.email,role:user.role,organizationId:user.orgId,organizationName:profile.organization_name}});}
     if(!user)return send(res,401,{message:"Autenticação necessária."});
     const [sessionUser]=await sql`SELECT active FROM users WHERE id=${user.sub} AND organization_id=${user.orgId}`;
     if(!sessionUser?.active)return send(res,401,{message:"Acesso desativado. Entre em contato com o administrador."});
