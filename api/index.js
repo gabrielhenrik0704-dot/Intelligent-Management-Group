@@ -84,6 +84,43 @@ export default async function handler(req,res){
     if(p==="auth/me"&&req.method==="GET")return user?send(res,200,{user:{id:user.sub,name:user.name,email:user.email,role:user.role,organizationId:user.orgId}}):send(res,401,{message:"Sessão expirada."});
     if(!user)return send(res,401,{message:"Autenticação necessária."});
     if(["POST","PATCH","PUT","DELETE"].includes(req.method)&&!originOk(req))return send(res,403,{message:"Origem não permitida."});
+
+    if(p==="users"&&req.method==="GET"){
+      if(user.role!=="admin")return send(res,403,{message:"Somente administradores podem gerenciar acessos."});
+      const rows=await sql`SELECT u.id,u.name,u.email,u.role,u.active,u.employee_id,e.job_title FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.organization_id=${user.orgId} ORDER BY u.created_at DESC`;
+      return send(res,200,{items:rows});
+    }
+    const userMatch=p.match(/^users\/([0-9a-f-]{36})$/i);
+    if(userMatch&&req.method==="PATCH"){
+      if(user.role!=="admin")return send(res,403,{message:"Somente administradores podem gerenciar acessos."});
+      const b=await body(req);
+      if(userMatch[1]===user.sub&&b.active===false)return send(res,400,{message:"Não é permitido desativar a própria sessão."});
+      if(b.password!==undefined&&String(b.password).length<12)return send(res,400,{message:"A senha precisa ter pelo menos 12 caracteres."});
+      const hash=b.password?await bcrypt.hash(b.password,12):null;
+      const rows=await sql`UPDATE users SET active=COALESCE(${typeof b.active==="boolean"?b.active:null},active),password_hash=COALESCE(${hash},password_hash) WHERE id=${userMatch[1]} AND organization_id=${user.orgId} RETURNING id,name,email,role,active`;
+      if(!rows.length)return send(res,404,{message:"Usuário não encontrado."});
+      await audit(user,b.password?"reset_password":"update","user",userMatch[1],{active:rows[0].active});
+      return send(res,200,{item:rows[0]});
+    }
+    if(p==="notifications"&&req.method==="GET"){
+      const rows=await sql`SELECT id,title,message,read_at,created_at FROM notifications WHERE organization_id=${user.orgId} AND (user_id IS NULL OR user_id=${user.sub}) ORDER BY created_at DESC LIMIT 100`;
+      return send(res,200,{items:rows});
+    }
+    const notificationMatch=p.match(/^notifications\/([0-9a-f-]{36})$/i);
+    if(notificationMatch&&req.method==="PATCH"){
+      const rows=await sql`UPDATE notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=${notificationMatch[1]} AND organization_id=${user.orgId} AND (user_id IS NULL OR user_id=${user.sub}) RETURNING id`;
+      if(!rows.length)return send(res,404,{message:"Notificação não encontrada."});
+      return send(res,200,{ok:true});
+    }
+    if(p==="notifications"&&req.method==="POST"){
+      if(user.role!=="admin")return send(res,403,{message:"Somente administradores podem publicar comunicados."});
+      const b=await body(req);
+      if(!validText(b.title,160)||!validText(b.message,3000))return send(res,400,{message:"Informe título e mensagem."});
+      const id=randomUUID();
+      await sql`INSERT INTO notifications(id,organization_id,title,message) VALUES(${id},${user.orgId},${b.title.trim()},${b.message.trim()})`;
+      await audit(user,"create","notification",id);
+      return send(res,201,{ok:true});
+    }
     if(await etapa1({p,req,res,user,sql,send,body,audit,bcrypt,randomUUID}))return;
     if(p==="dashboard"&&req.method==="GET"){
       const [people,active,depts,leaves]=await Promise.all([
