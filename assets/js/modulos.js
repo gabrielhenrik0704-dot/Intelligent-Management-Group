@@ -37,7 +37,7 @@ $("tableBody").addEventListener("click",async e=>{
     openForm("Editar "+x.name,dep?[f("name","Nome",x.name,true),f("costCenter","Centro de custo",x.cost_center)]:[f("name","Nome",x.name,true),f("email","E-mail",x.email,true),f("jobTitle","Cargo",x.job_title),f("phone","Telefone",x.phone)],d=>send(`/${dep?"departments":"employees"}/${x.id}`,"PATCH",d));
   }
 });
-$("notifyBtn").addEventListener("click",()=>loadPage("comunicacao"));
+$("notifyBtn").addEventListener("click",()=>loadPage("notificacoes"));
 $("exportBtn").addEventListener("click",()=>{
   if(state.page==="inicio")return;
   const cell=c=>{let t=c.textContent.trim();if(/^[=+\-@]/.test(t))t="'"+t;return `"${t.replace(/"/g,'""')}"`;};
