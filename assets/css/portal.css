@@ -20,3 +20,39 @@
 .img-portal button:focus-visible,.img-portal input:focus-visible{outline:2px solid var(--p-cyan);outline-offset:2px}
 @media(min-width:760px){.img-portal main.container{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.img-portal main>.d-flex,.img-portal #msg{grid-column:1/-1}.img-portal main>.card:first-of-type{grid-column:1/-1}.img-portal main>.card:nth-of-type(3),.img-portal main>.card:nth-of-type(4),.img-portal main>.card:nth-of-type(5){min-height:190px}}
 @media(max-width:600px){body.img-portal{padding:15px 12px 40px}.img-portal main>.d-flex{padding:16px}.img-portal .card{padding:17px!important}.img-portal #hello{font-size:19px}}
+
+.signature-card{border:1px solid #294662;border-radius:13px;padding:16px;margin:10px 0;background:linear-gradient(145deg,#142b44,#102239)}
+.signature-card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.signature-card-head small{font-size:9px;letter-spacing:1.5px;color:#55cfe0;font-weight:800}
+.signature-card h3{font:700 15px Manrope,sans-serif;color:#edf6ff;margin:5px 0}
+.signature-card p{font-size:12px;color:#9bb1c8;margin:0 0 8px}
+.signature-status{white-space:nowrap;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:800}
+.signature-status.pending{background:#473817;color:#f5cf75}.signature-status.signed{background:#153e3c;color:#6ce0bd}.signature-status.refused{background:#49262e;color:#f1a1a8}
+.signature-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.signature-open-file{display:inline-block;color:#62d5e8;text-decoration:none;font-size:12px;font-weight:700;margin-top:7px}
+.signature-open-file:hover{color:#a5f3fc;text-decoration:underline}
+.signature-evidence{border-top:1px solid #29435e;margin-top:12px;padding-top:10px;display:grid;gap:3px}
+.signature-evidence b{font-size:11px;color:#7be0c2}.signature-evidence small{font-size:10px;color:#91a8c2}
+.notice-card{border:1px solid #294662;border-radius:10px;background:#142941;padding:12px;margin:8px 0}
+.notice-card b{color:#e5f1ff}.notice-card p{margin:5px 0;color:#a8bfd5}.notice-card small{color:#829ab4;font-size:10px}
+.signature-overlay{position:fixed;inset:0;z-index:9999;background:#020a16cc;backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px}
+.signature-overlay.d-none{display:none!important}
+.signature-dialog{width:min(100%,540px);max-height:92vh;overflow:auto;position:relative;border:1px solid #2b4c6a;border-radius:18px;background:linear-gradient(145deg,#122740,#0d1c30);padding:26px;box-shadow:0 30px 100px #000b}
+.signature-close{position:absolute;right:15px;top:13px;border:0;border-radius:8px;width:32px;height:32px;background:#203b57;color:#d7e8f8;font-size:22px}
+.signature-step{font-size:9px;letter-spacing:1.8px;color:#4bd5e5;font-weight:800}
+.signature-dialog h2{font:800 22px Manrope;color:#f0f7ff;margin:8px 0}
+.signature-help{font-size:12px;color:#9db3ca}
+.signature-review{border:1px solid #294764;border-radius:12px;background:#0d1d31;padding:14px;margin:15px 0}
+.signature-doc-title{font-weight:800;color:#edf6ff;margin-bottom:12px}
+.signature-file{display:flex;align-items:center;gap:10px;background:#172f49;padding:10px;border-radius:9px}
+.signature-file>span{font-size:22px;color:#56d9e8}.signature-file b,.signature-file small{display:block}.signature-file b{font-size:11px;color:#e8f4ff;overflow-wrap:anywhere}.signature-file small{font-size:10px;color:#8da8c2}
+.signature-instructions{font-size:12px;color:#a9bfd4;white-space:pre-wrap;margin:12px 0}
+.signature-timeline{display:grid;grid-template-columns:10px 1fr;gap:2px 9px;margin-top:16px;align-items:center}
+.signature-timeline>span{width:8px;height:8px;border-radius:50%;background:#43d8e8;box-shadow:0 0 10px #43d8e855}
+.signature-timeline>span:nth-of-type(2){background:#8ca1b8;box-shadow:none}
+.signature-timeline b,.signature-timeline small{display:block}.signature-timeline b{font-size:10px;color:#dcecff}.signature-timeline small{font-size:9px;color:#8ea6bf}
+.signature-check{display:flex;align-items:flex-start;gap:9px;font-size:11px;line-height:1.5;color:#b9cbe0;margin:15px 0}
+.signature-check input{margin-top:3px;accent-color:#2eb9d0}
+.signature-name-label{display:block;font-size:10px;font-weight:800;color:#a9bfd4;margin-bottom:6px}
+.signature-legal{font-size:10px;color:#7f98b3;margin:9px 0 14px}
+@media(max-width:600px){.signature-card-head{display:block}.signature-status{display:inline-block;margin-top:9px}.signature-dialog{padding:22px 17px}}
